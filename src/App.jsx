@@ -158,26 +158,53 @@ function App() {
   };
 
   const addToCart = (product, quantity) => {
-    const existing = cart.find((c) => c.id === product.id);
-    if (existing) {
-      setCart((prev) =>
-        prev.map((it) => (it.id === product.id ? { ...it, quantity: it.quantity + quantity } : it))
-      );
-    } else {
-      setCart((prev) => [...prev, { ...product, quantity }]);
-    }
+    const availableStock = products.find((p) => p.id === product.id)?.stock ?? 0;
+    if (availableStock < quantity) return;
+
+    setProducts((prev) =>
+      prev.map((p) => (p.id === product.id ? { ...p, stock: Math.max(0, p.stock - quantity) } : p))
+    );
+
+    setCart((prev) => {
+      const existing = prev.find((c) => c.id === product.id);
+      if (existing) {
+        return prev.map((it) => (it.id === product.id ? { ...it, quantity: it.quantity + quantity } : it));
+      }
+      return [...prev, { ...product, quantity }];
+    });
     setCartOpen(true);
   };
 
-  const increaseQty = (id) =>
+  const increaseQty = (id) => {
+    const cartItem = cart.find((item) => item.id === id);
+    if (!cartItem) return;
+
+    const availableStock = products.find((p) => p.id === id)?.stock ?? 0;
+    if (availableStock <= 0) return;
+
+    setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, stock: p.stock - 1 } : p)));
     setCart((prev) => prev.map((it) => (it.id === id ? { ...it, quantity: it.quantity + 1 } : it)));
-  const decreaseQty = (id) =>
+  };
+
+  const decreaseQty = (id) => {
+    const cartItem = cart.find((item) => item.id === id);
+    if (!cartItem || cartItem.quantity <= 0) return;
+
+    setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, stock: p.stock + 1 } : p)));
     setCart((prev) =>
       prev
         .map((it) => (it.id === id ? { ...it, quantity: Math.max(0, it.quantity - 1) } : it))
         .filter((it) => it.quantity > 0)
     );
-  const removeFromCart = (id) => setCart((prev) => prev.filter((it) => it.id !== id));
+  };
+
+  const removeFromCart = (id) => {
+    const cartItem = cart.find((item) => item.id === id);
+    if (!cartItem) return;
+
+    setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, stock: p.stock + cartItem.quantity } : p)));
+    setCart((prev) => prev.filter((it) => it.id !== id));
+  };
 
   const addProduct = (newProduct) => {
     setProducts((prev) => {
